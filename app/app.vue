@@ -6,12 +6,10 @@
     <p>Another verison of my app</p>
     <p>Bind mount continue de marcher</p>
     <p>Pas besoin de rebuilder</p>
-    <p>{{ runtimeConfig.public.appEnv }}</p>
+    <h3>Version 2 - Beta</h3>
   </div>
 </template>
 
 <script lang="ts" setup>
-const runtimeConfig = useRuntimeConfig()
-console.log(runtimeConfig.public.appEnv)
 </script>
  

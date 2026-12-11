@@ -1,9 +1,6 @@
 services:
   web:
-    image: nuxt-app:prod
-    build: 
-      context: .
-      dockerfile: Dockerfile.prod 
+    image: ghcr.io/ostian1996/first-nuxt-app:${TAG:?TAG manquant dans .env.prod} 
     # init: true
     read_only: true
     tmpfs:
