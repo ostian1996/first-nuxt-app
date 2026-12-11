@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]              # quand ? à chaque push sur main
+
+permissions:
+  contents: read                  # lire le code
+  packages: write                 # publier sur GHCR, rien d'autre
+
+env:
+  IMAGE: ghcr.io/ostian1996/first-nuxt-app
+
+jobs:
+  image:
+    runs-on: ubuntu-latest        # où ? une machine Ubuntu neuve
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v7
+
+      - name: Construire
+        run: docker build -f Dockerfile.prod -t $IMAGE:$GITHUB_SHA -t $IMAGE:latest .
+
+      - name: Scanner
+        run: |
+          docker save $IMAGE:$GITHUB_SHA -o /tmp/image.tar
+          docker run --rm -v /tmp/image.tar:/image.tar:ro aquasec/trivy:0.77.0 image --input /image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --table-mode detailed --exit-code 1 -q
+
+      - name: Se connecter a GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publier
+        run: docker push --all-tags $IMAGE
