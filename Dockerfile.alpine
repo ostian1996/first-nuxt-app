@@ -1,0 +1,19 @@
+# Stage 1: "Build"
+FROM node:26 AS build
+
+WORKDIR /app
+RUN npm install -g yarn@1.22.22
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN yarn build
+
+# Stage 2: "Run"
+FROM node:26-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000
+COPY --chown=node:node  --from=build /app/.output /app/.output
+LABEL org.opencontainers.image.source=https://github.com/ostian1996/nuxt-app
+USER node
+EXPOSE 3000
+CMD [ "node", ".output/server/index.mjs" ]
