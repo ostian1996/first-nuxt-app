@@ -17,7 +17,10 @@ jobs:
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v7
-
+      - name: Tester
+        run: |
+          docker build -f Dockerfile -t app-test .
+          docker run --rm app-test yarn test
       - name: Construire
         run: docker build -f Dockerfile.prod -t $IMAGE:$GITHUB_SHA -t $IMAGE:latest .
 

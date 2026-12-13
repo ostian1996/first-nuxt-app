@@ -6,7 +6,9 @@ services:
       dockerfile: Dockerfile
     ports:
       - "127.0.0.1:3000:3000"
+      - "127.0.0.1:9229:9229"
     volumes:
       - .:/app
       - /app/node_modules
+    command: ["yarn", "dev", "--inspect=0.0.0.0:9229"]
       
