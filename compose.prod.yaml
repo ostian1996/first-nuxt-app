@@ -9,8 +9,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    ports:
-      - "127.0.0.1:8080:3000"
     restart:  unless-stopped
     environment:
       NUXT_PUBLIC_APP_ENV: ${NUXT_PUBLIC_APP_ENV:?manquant dans .env.prod}
@@ -23,3 +21,18 @@ services:
       timeout: 3s          # sans réponse après 3 s = échec
       retries: 3           # 3 échecs de suite = unhealthy
       start_period: 10s    # on lui laisse le temps de démarrer
+  db:
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8443:443"      # 443 = le port du HTTPS
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data          # garde les certificats
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  caddy_data:
