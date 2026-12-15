@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: nuxt
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5          # nombre d'anciens ReplicaSets gardés pour undo (défaut 10)
+  minReadySeconds: 10              # un Pod doit rester prêt 10 s avant de compter comme "available"
+  progressDeadlineSeconds: 120     # au-delà, la livraison est déclarée en échec (défaut 600)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                  # nombre absolu ou pourcentage
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: nuxt              # "les Pods avec ce label sont à moi"
+  template:                  # le moule des Pods
+    metadata:
+      labels:
+        app: nuxt            # doit correspondre au selector
+    spec:
+      securityContext:
+        runAsNonRoot: true   # rappel D2 : c'est pour ça que USER 1000 est numérique
+        runAsUser: 1000
+      containers:
+        - name: web
+          image: ghcr.io/ostian1996/first-nuxt-app:14555c546e04fd061535ec17c89652eb8acc90df   # jamais latest (D5.1)
+          ports:
+            - containerPort: 3000
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }   # ce qui est réservé (pour le scheduler)
+            limits:   { cpu: "1",  memory: 256Mi }  # le plafond (rappel D4 : 137 OOMKilled)
+          readinessProbe:
+            httpGet: { path: /api/bonjour, port: 3000 }
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /api/bonjour, port: 3000 }
+            periodSeconds: 10
+            failureThreshold: 3
