@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  ingressClassName: nginx       # quel controller applique ces règles
+  rules:
+    - host: nuxt.local          # si on demande ce nom...
+      http:
+        paths:
+          - path: /
+            pathType: Prefix    # / et tout ce qui suit
+            backend:
+              service:
+                name: web       # ...envoyer à ce Service
+                port:
+                  number: 80
