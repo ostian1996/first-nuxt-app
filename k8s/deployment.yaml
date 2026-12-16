@@ -30,6 +30,15 @@ spec:
           image: ghcr.io/ostian1996/first-nuxt-app:14555c546e04fd061535ec17c89652eb8acc90df   # jamais latest (D5.1)
           ports:
             - containerPort: 3000
+          envFrom:                      # prend TOUTES les clés du ConfigMap
+            - configMapRef:
+                name: web-config
+          env:                          # prend UNE clé précise
+            - name: NUXT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: web-secret
+                  key: api-secret
           resources:
             requests: { cpu: 100m, memory: 64Mi }   # ce qui est réservé (pour le scheduler)
             limits:   { cpu: "1",  memory: 256Mi }  # le plafond (rappel D4 : 137 OOMKilled)
