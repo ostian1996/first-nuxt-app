@@ -39,6 +39,13 @@ spec:
                 secretKeyRef:
                   name: web-secret
                   key: api-secret
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            - name: DATABASE_URL      # doit venir APRÈS DB_PASSWORD
+              value: postgres://postgres:$(DB_PASSWORD)@db:5432/postgres
           resources:
             requests: { cpu: 100m, memory: 64Mi }   # ce qui est réservé (pour le scheduler)
             limits:   { cpu: "1",  memory: 256Mi }  # le plafond (rappel D4 : 137 OOMKilled)
