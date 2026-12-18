@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: valeurs-par-defaut
+  namespace: staging
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 100m, memory: 64Mi }    # requests
+      default:        { cpu: 200m, memory: 128Mi }   # limits
