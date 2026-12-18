@@ -7,6 +7,6 @@ spec:
   hard:
     requests.cpu: 300m
     requests.memory: 256Mi
-    limits.cpu: "1"
-    limits.memory: 512Mi
-    pods: "5"
+    limits.cpu: "2.5"
+    limits.memory: 768Mi
+    pods: "3"

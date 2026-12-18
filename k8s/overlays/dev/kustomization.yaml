@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev                  # range TOUT dans dev
+resources:
+  - ../../base
+  - quota.yaml
+  - limitrange.yaml
+replicas:
+  - name: web
+    count: 1                    # 1 seul Pod en dev
+configMapGenerator:             # fabrique le ConfigMap
+  - name: web-config
+    literals:
+      - NUXT_PUBLIC_APP_ENV=dev-v2
+patches:                        # modifie un détail de la base
+  - target:
+      kind: Ingress
+      name: web
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.nuxt.local
