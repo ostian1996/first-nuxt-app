@@ -5,8 +5,8 @@ metadata:
   namespace: dev
 spec:
   hard:
-    requests.cpu: 300m
-    requests.memory: 256Mi
-    limits.cpu: "2.5"
-    limits.memory: 768Mi
-    pods: "3"
+    requests.cpu: 400m
+    requests.memory: 384Mi
+    limits.cpu: "3"
+    limits.memory: 1024Mi
+    pods: "4"
