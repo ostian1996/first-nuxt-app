@@ -5,3 +5,4 @@ resources:
   - service.yaml
   - postgres.yaml
   - ingress.yaml
+  - backup.yaml

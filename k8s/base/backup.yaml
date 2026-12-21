@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: PersistentVolumeClaim       # un disque pour ranger les sauvegardes
+metadata:
+  name: backups
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "0 2 * * *"           # minute heure jour mois jour-de-semaine → chaque nuit à 2 h
+  timeZone: "Europe/Paris"
+  concurrencyPolicy: Forbid       # jamais deux sauvegardes en même temps
+  successfulJobsHistoryLimit: 3   # garde les 3 derniers Jobs réussis (pour lire leurs logs)
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2             # 2 nouvelles tentatives si ça échoue
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: pg-dump
+              image: postgres:17-alpine    # contient pg_dump
+              env:
+                - name: PGPASSWORD         # lu automatiquement par pg_dump et psql
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-secret
+                      key: password
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  FICHIER=/backups/backup-$(date +%Y%m%d-%H%M%SZ).sql.gz
+                  pg_dump -h db -U postgres postgres | gzip > "$FICHIER"
+                  echo "Sauvegarde créée : $FICHIER"
+                  find /backups -name '*.sql.gz' -mtime +7 -delete
+                  ls -lh /backups
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups

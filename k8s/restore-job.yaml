@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-restore
+spec:
+  backoffLimit: 0                 # on ne réessaie pas une restauration à l'aveugle
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: postgres:17-alpine
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              DERNIER=$(ls -t /backups/*.sql.gz | head -1)
+              echo "Restauration de : $DERNIER"
+              gunzip -c "$DERNIER" | psql -v ON_ERROR_STOP=1 -h db -U postgres -d postgres
+          volumeMounts:
+            - name: backups
+              mountPath: /backups
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: backups
