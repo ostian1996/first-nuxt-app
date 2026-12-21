@@ -1,11 +1,10 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: db
 spec:
+  serviceName: db               # le Service qui donne leurs noms DNS aux Pods
   replicas: 1
-  strategy:
-    type: Recreate            # jamais deux Postgres en même temps
   selector:
     matchLabels:
       app: postgres
@@ -25,19 +24,33 @@ spec:
                 secretKeyRef:
                   name: db-secret
                   key: password
+            - name: PGDATA                          # données dans un SOUS-dossier
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data                            # = le nom du modèle plus bas
+              mountPath: /var/lib/postgresql/data
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits:   { cpu: 500m, memory: 256Mi }
           readinessProbe:
-            exec:             # lance une commande dans le conteneur
+            exec:
               command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
             periodSeconds: 5
+  volumeClaimTemplates:         # un modèle de PVC : 1 par Pod
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]   # monté par un seul nœud à la fois
+        resources:
+          requests:
+            storage: 1Gi
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: db                    # ce nom devient l'adresse DNS
+  name: db
 spec:
+  clusterIP: None               # Service "headless", sans IP virtuelle
   selector:
     app: postgres
   ports:
