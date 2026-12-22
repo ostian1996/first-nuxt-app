@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: redemarrages
+  namespace: monitoring
+spec:
+  groups:
+    - name: mes-alertes
+      rules:
+        - alert: ConteneurRedemarre
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"dev|staging|prod"}[10m]) > 0
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} a redémarré"

@@ -1,0 +1,23 @@
+grafana:
+  persistence:
+    enabled: false
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits:   { memory: 512Mi }        # 256Mi → OOMKilled au test
+prometheus:
+  prometheusSpec:
+    retention: 2d                      # historique gardé 2 jours
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits:   { memory: 768Mi }
+    ruleSelectorNilUsesHelmValues: false           # lire TOUTES les règles, même les tiennes
+    serviceMonitorSelectorNilUsesHelmValues: false
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits:   { memory: 64Mi }
+kubeEtcd:              { enabled: false }   # sur minikube, ces composants ne sont pas joignables :
+kubeScheduler:         { enabled: false }   # les surveiller ne produirait que de fausses alertes
+kubeControllerManager: { enabled: false }
+kubeProxy:             { enabled: false }
