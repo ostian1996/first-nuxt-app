@@ -1,4 +1,10 @@
 grafana:
+  additionalDataSources:        # sources de données en plus de Prometheus (déjà présent)
+    - name: Loki                # nom affiché dans Grafana
+      type: loki                # type de source
+      uid: loki                 # identifiant fixe, utile pour les tableaux de bord
+      url: http://loki.monitoring.svc:3100     # nom DNS du Service Loki (K2.5) + son port
+      access: proxy             # c'est le serveur Grafana qui appelle Loki, pas ton navigateur
   persistence:
     enabled: false
   resources:

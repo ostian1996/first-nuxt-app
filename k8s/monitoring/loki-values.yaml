@@ -1,0 +1,37 @@
+deploymentMode: SingleBinary          # tout Loki dans 1 seul Pod (sinon : 3 rôles × plusieurs Pods)
+loki:
+  auth_enabled: false                 # pas de multi-locataire : un seul « client », toi
+  commonConfig:
+    replication_factor: 1             # 1 seule copie de chaque log (par défaut 3, impossible avec 1 Pod)
+  storage:
+    type: filesystem                  # stocke sur disque (le PVC) au lieu d'un stockage objet S3
+  schemaConfig:                       # le format de rangement des archives
+    configs:
+      - from: "2026-01-01"            # ce format s'applique aux logs datés à partir de cette date
+        store: tsdb                   # type d'index (le format actuel recommandé)
+        object_store: filesystem
+        schema: v13                   # version du format
+        index:
+          prefix: index_
+          period: 24h                 # un nouvel index par jour
+  limits_config:
+    retention_period: 72h             # on garde 3 jours de logs
+  compactor:
+    retention_enabled: true           # le compacteur SUPPRIME vraiment ce qui dépasse 72h
+    delete_request_store: filesystem
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: true
+    size: 2Gi                         # un PVC, comme ta base en K3.1 : les logs survivent au Pod Loki
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits:   { memory: 512Mi }
+read:    { replicas: 0 }              # les 3 rôles du mode « scalable » : désactivés,
+write:   { replicas: 0 }              # car SingleBinary fait tout
+backend: { replicas: 0 }
+gateway:      { enabled: false }      # un nginx devant Loki : inutile ici, on parle à Loki en direct
+chunksCache:  { enabled: false }      # caches memcached : utiles en prod, trop gourmands pour minikube
+resultsCache: { enabled: false }
+lokiCanary:   { enabled: false }      # un Pod qui écrit des logs de test en continu : inutile
+test:         { enabled: false }

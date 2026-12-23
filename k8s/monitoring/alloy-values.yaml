@@ -1,0 +1,75 @@
+controller:
+  type: daemonset                     # 1 Pod Alloy PAR NŒUD (voir question a)
+alloy:
+  mounts:
+    varlog: true                      # monte /var/log du nœud dans Alloy
+    dockercontainers: true            # monte /var/lib/docker/containers (piège n°1, question b)
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits:   { memory: 256Mi }
+  configMap:
+    content: |
+      // 1) DÉCOUVRIR : demander à l'apiserver la liste des Pods
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      // 2) ÉTIQUETER : transformer les infos techniques en étiquettes lisibles
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+          separator     = "/"
+          target_label  = "__path__"
+          replacement   = "/var/log/pods/*$1/*.log"
+        }
+      }
+
+      // 3) TROUVER LES FICHIERS qui correspondent aux chemins calculés
+      local.file_match "pods" {
+        path_targets = discovery.relabel.pods.output
+      }
+
+      // 4) LIRE les fichiers, ligne par ligne, en continu
+      loki.source.file "pods" {
+        targets    = local.file_match.pods.targets
+        forward_to = [loki.process.docker.receiver]
+      }
+
+      // 5) DÉCODER le format JSON de Docker (pièges n°2 et n°3)
+      loki.process "docker" {
+        stage.json {
+          expressions = { message = "log", stream = "stream", horodatage = "time" }
+        }
+        stage.timestamp {
+          source = "horodatage"
+          format = "RFC3339Nano"
+        }
+        stage.labels {
+          values = { stream = "" }
+        }
+        stage.output {
+          source = "message"
+        }
+        forward_to = [loki.write.local.receiver]
+      }
+
+      // 6) ENVOYER à Loki
+      loki.write "local" {
+        endpoint {
+          url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        }
+      }
