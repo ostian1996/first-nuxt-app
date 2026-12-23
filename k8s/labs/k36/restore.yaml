@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-restored
+spec:
+  storageClassName: csi-hostpath-sc
+  dataSource:                            # ← LA ligne clé : « remplis ce volume avec… »
+    name: snap-1                         #    …le contenu de cette photo
+    kind: VolumeSnapshot
+    apiGroup: snapshot.storage.k8s.io
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi                       # au moins la taille de la photo (RESTORESIZE)
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pg-restored
+spec:
+  containers:
+    - name: postgres
+      image: postgres:17-alpine
+      env:
+        - name: POSTGRES_PASSWORD
+          value: test
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: data-restored         # ← le volume restauré
