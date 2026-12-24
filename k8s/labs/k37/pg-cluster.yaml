@@ -1,0 +1,16 @@
+apiVersion: postgresql.cnpg.io/v1       # le groupe d'API apporté par les CRD de CNPG
+kind: Cluster                           # ← un "mot" qui n'existait pas avant l'opérateur
+metadata:
+  name: pg
+spec:
+  instances: 2                          # 1 primary + 1 replica (l'opérateur décide qui est qui)
+  imageName: ghcr.io/cloudnative-pg/postgresql:17   # image Postgres 17 préparée par CNPG
+  storage:
+    storageClass: csi-hostpath-sc       # stockage CSI → snapshots possibles (K3.6)
+    size: 1Gi                           # un PVC de 1Gi PAR instance
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits:   { memory: 384Mi }
+  backup:
+    volumeSnapshot:
+      className: csi-hostpath-snapclass # méthode de sauvegarde : snapshot CSI, avec cette VolumeSnapshotClass

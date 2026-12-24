@@ -1,0 +1,8 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup                     # une demande de sauvegarde ponctuelle (ScheduledBackup = l'équivalent du CronJob)
+metadata:
+  name: backup-1
+spec:
+  cluster:
+    name: pg                     # quel cluster sauvegarder
+  method: volumeSnapshot         # via un snapshot CSI (K3.6), au lieu d'un envoi vers S3
