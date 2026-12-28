@@ -5,6 +5,11 @@ grafana:
       uid: loki                 # identifiant fixe, utile pour les tableaux de bord
       url: http://loki.monitoring.svc:3100     # nom DNS du Service Loki (K2.5) + son port
       access: proxy             # c'est le serveur Grafana qui appelle Loki, pas ton navigateur
+    - name: Tempo                              # ← nouveau
+      type: tempo                              # type de source : traces
+      uid: tempo
+      url: http://tempo.monitoring.svc:3200    # le port de l'API de requêtes (pas 4318, qui sert à la réception)
+      access: proxy
   persistence:
     enabled: false
   resources:

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotrod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hotrod
+  template:
+    metadata:
+      labels:
+        app: hotrod
+    spec:
+      containers:
+        - name: hotrod
+          image: jaegertracing/example-hotrod:2.23.0   # version figée (pas "latest")
+          args: ["all"]                                # lance les 4 services dans ce conteneur
+          env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT        # variable STANDARD d'OpenTelemetry :
+              value: http://tempo.monitoring.svc:4318  #   « envoie tes traces à cette adresse »
+          ports:
+            - containerPort: 8080                      # l'interface web du frontend
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits:   { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotrod
+spec:
+  selector:
+    app: hotrod
+  ports:
+    - port: 8080

@@ -1,0 +1,15 @@
+tempo:
+  retention: 24h                    # on garde les traces 24 h (elles sont volumineuses)
+  receivers:                        # les "portes d'entrée" de Tempo
+    otlp:                           # le protocole OpenTelemetry (on désactive Jaeger/Zipkin/OpenCensus en ne les listant pas)
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"  # OTLP en gRPC (binaire, efficace) sur toutes les interfaces du Pod
+        http:
+          endpoint: "0.0.0.0:4318"  # OTLP en HTTP/JSON ou protobuf : c'est celui qu'utilisera HotROD
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits:   { memory: 512Mi }
+persistence:
+  enabled: true                     # un PVC : les traces survivent au redémarrage du Pod (comme Loki)
+  size: 1Gi
