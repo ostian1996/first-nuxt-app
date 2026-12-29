@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-api
+spec:
+  serviceAccountName: lecteur          # ce Pod porte l'identité "lecteur" (sinon : le SA "default")
+  containers:
+    - name: curl
+      image: curlimages/curl:8.11.1    # une petite image avec curl et un shell
+      command: ["sleep", "3600"]       # ne fait rien pendant 1 h : on viendra taper des commandes dedans
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits:   { memory: 32Mi }

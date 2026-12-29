@@ -1,0 +1,27 @@
+apiVersion: v1                         # les ServiceAccounts font partie du groupe "core" (pas de préfixe)
+kind: ServiceAccount
+metadata:
+  name: lecteur                        # identité complète : system:serviceaccount:lab-rbac:lecteur
+---
+apiVersion: rbac.authorization.k8s.io/v1   # le groupe d'API des objets RBAC
+kind: Role                             # portée : UN namespace (celui où on l'applique)
+metadata:
+  name: lecteur-pods
+rules:                                 # une liste de règles qui s'ADDITIONNENT
+  - apiGroups: [""]                    # "" = groupe core (pods, services, secrets, configmaps…)
+                                       #   les deployments seraient dans "apps", les cronjobs dans "batch"
+    resources: ["pods", "pods/log"]    # pods/log est une SOUS-ressource : lire les logs est un droit à part
+    verbs: ["get", "list", "watch"]    # lecture uniquement : ni create, ni delete, ni update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding                      # le "contrat" qui relie un sujet à un rôle
+metadata:
+  name: lecteur-pods
+subjects:                              # QUI reçoit les droits (une liste : plusieurs sujets possibles)
+  - kind: ServiceAccount
+    name: lecteur
+    namespace: lab-rbac                # OBLIGATOIRE pour un ServiceAccount : un SA n'existe que dans un namespace
+roleRef:                               # QUEL rôle on donne
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role                           # Role ou ClusterRole
+  name: lecteur-pods                   # roleRef est IMMUABLE : pour changer de rôle, on supprime et recrée le binding
