@@ -1,0 +1,52 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-pour-tous
+spec:
+  podSelector: {}                      # tous les Pods ont besoin du DNS
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:           # dans le namespace…
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system   # label posé AUTOMATIQUEMENT sur chaque namespace
+          podSelector:                 # …ET (même élément de liste) les Pods CoreDNS
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP                # les requêtes DNS normales
+        - port: 53
+          protocol: TCP                # les grosses réponses DNS basculent en TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front-vers-api
+spec:
+  podSelector:
+    matchLabels: { app: front }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: api }
+      ports:
+        - port: 80
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-vers-db
+spec:
+  podSelector:
+    matchLabels: { app: api }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: db }
+      ports:
+        - port: 5432
+          protocol: TCP

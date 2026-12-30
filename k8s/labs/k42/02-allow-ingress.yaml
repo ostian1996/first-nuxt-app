@@ -1,0 +1,44 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front-depuis-partout
+spec:
+  podSelector:
+    matchLabels: { app: front }    # s'applique aux Pods front
+  policyTypes: [Ingress]
+  ingress:
+    - ports:                       # pas de "from" = depuis N'IMPORTE OÙ…
+        - port: 80                 # …mais seulement sur le port 80
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-depuis-front
+spec:
+  podSelector:
+    matchLabels: { app: api }      # s'applique aux Pods api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:             # sans namespaceSelector = Pods du MÊME namespace uniquement
+            matchLabels: { app: front }
+      ports:
+        - port: 80
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-depuis-api
+spec:
+  podSelector:
+    matchLabels: { app: db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: api }   # SEULE l'api parle à la base
+      ports:
+        - port: 5432
+          protocol: TCP

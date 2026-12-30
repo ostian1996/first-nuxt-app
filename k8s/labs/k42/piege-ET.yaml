@@ -1,0 +1,16 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-piege
+spec:
+  podSelector:
+    matchLabels: { app: db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:                       # UN seul élément de liste (un seul tiret)…
+            matchLabels: { equipe: partenaire }
+          podSelector:                             # …qui contient les DEUX sélecteurs
+            matchLabels: { app: api }
+      ports:
+        - port: 5432

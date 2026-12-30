@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front                          # joue le rôle de ton Nuxt
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: front }        # écriture compacte de "matchLabels:\n  app: front"
+  template:
+    metadata:
+      labels: { app: front }           # ← LE label que visent les NetworkPolicies
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine          # un simple serveur web sur le port 80 (contient nc et wget)
+          ports: [{ containerPort: 80 }]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: front
+spec:
+  selector: { app: front }
+  ports: [{ port: 80 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api                            # une couche "API" intermédiaire
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports: [{ containerPort: 80 }]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector: { app: api }
+  ports: [{ port: 80 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db                             # une vraie base Postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - name: POSTGRES_PASSWORD
+              value: lab-only          # mot de passe en clair : acceptable UNIQUEMENT pour un lab jetable
+          ports: [{ containerPort: 5432 }]
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits:   { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector: { app: db }
+  ports: [{ port: 5432 }]
